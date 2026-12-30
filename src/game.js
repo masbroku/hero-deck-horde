@@ -9,6 +9,10 @@ import {
   XP_CURVE,
 } from "./data.js";
 
+export const MOVE_BANDS = {
+  front: { minY: 900, maxY: 1160 },
+  back: { minY: 1230, maxY: 1470 },
+};
 export const SLOTS = [
   { x: 300, y: 1100 },
   { x: 600, y: 1100 },
@@ -63,6 +67,7 @@ export class Game {
     this.activeIds = activeIds;
     this.reserveId = reserveId;
     this.heroes = [];
+    this.draggingHero = null;
 
     const activeHeroes = activeIds.map((id) => HERO_DEFS[id]).filter(Boolean);
     // Front-role heroes get front slots first.
@@ -578,7 +583,7 @@ export class Game {
       }
       this.waveIndex += 1;
       this.wavePhase = "intermission";
-      this.waveTimer = 2.2;
+      this.waveTimer = 4.5;
     }
   }
 
@@ -728,6 +733,45 @@ export class Game {
   }
 
   // ---------- Input ----------
+  canReposition() {
+    return this.state === "playing" && this.wavePhase === "intermission";
+  }
+
+  heroAt(wx, wy) {
+    let target = null;
+    let bd = Infinity;
+    for (const h of this.heroes) {
+      if (!h.alive || !h.active) continue;
+      const d = dist(wx, wy, h.x, h.y);
+      const hitR = h.def.front ? 58 : 50;
+      if (d <= hitR && d < bd) {
+        bd = d;
+        target = h;
+      }
+    }
+    return target;
+  }
+
+  moveHero(h, wx, wy) {
+    if (!h || !h.alive || !h.active) return;
+    const band = h.def.front ? MOVE_BANDS.front : MOVE_BANDS.back;
+    let x = Math.max(110, Math.min(WORLD.w - 110, wx));
+    let y = Math.max(band.minY, Math.min(band.maxY, wy));
+    const anchor = SLOTS[h.slot] || SLOTS[0];
+    const dx = x - anchor.x;
+    const dy = y - anchor.y;
+    const d = Math.hypot(dx, dy);
+    const tether = 180;
+    if (d > tether) {
+      x = anchor.x + (dx / d) * tether;
+      y = anchor.y + (dy / d) * tether;
+      // re-clamp after tether
+      y = Math.max(band.minY, Math.min(band.maxY, y));
+    }
+    h.x = x;
+    h.y = y;
+  }
+
   tap(wx, wy) {
     if (this.state !== "playing") return false;
     let target = null;

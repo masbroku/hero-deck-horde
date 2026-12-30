@@ -27,6 +27,7 @@ export function render(ctx, game, realTime) {
   ctx.roundRect(130, 1020, 640, 460, 80);
   ctx.fill();
 
+  if (game.canReposition()) drawMoveBands(ctx, game, realTime);
   drawCrystals(ctx, game, realTime);
   drawHeroes(ctx, game, realTime);
   drawEnemies(ctx, game);
@@ -93,6 +94,28 @@ function diamondStroke(ctx, x, y, r) {
   ctx.stroke();
 }
 
+function drawMoveBands(ctx, game, t) {
+  const alpha = 0.55 + Math.sin(t * 4) * 0.15;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.setLineDash([10, 10]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(110,168,255,0.75)";
+  ctx.beginPath();
+  ctx.roundRect(110, 900, 680, 260, 26);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(123,228,149,0.6)";
+  ctx.beginPath();
+  ctx.roundRect(110, 1230, 680, 240, 26);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(255,255,255,0.86)";
+  ctx.font = "bold 22px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Reposition — drag heroes inside their band", WORLD.w / 2, 875);
+  ctx.restore();
+}
+
 function drawHeroes(ctx, game, t) {
   for (const h of game.heroes) {
     if (!h.alive || !h.active) continue;
@@ -116,6 +139,14 @@ function drawHeroes(ctx, game, t) {
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(h.x, h.y, r + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (game.draggingHero === h) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, r + 16, 0, Math.PI * 2);
       ctx.stroke();
     }
 
