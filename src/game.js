@@ -808,6 +808,8 @@ export class Game {
       }
     }
     if (!e) return;
+    const vision = h.def.vision || 480;
+    if (bd > vision) return; // do not move until an enemy enters vision range
     const row = this.heroRow(h);
     const isMeleeRole = h.def.front;
     const speed = isMeleeRole ? 105 : 88;
