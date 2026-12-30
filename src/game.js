@@ -745,7 +745,7 @@ export class Game {
     for (const h of this.heroes) {
       if (!h.alive || !h.active) continue;
       const d = dist(wx, wy, h.x, h.y);
-      const hitR = h.def.front ? 58 : 50;
+      const hitR = this.heroRow(h) === "front" ? 58 : 50;
       if (d <= hitR && d < bd) {
         bd = d;
         target = h;
@@ -754,8 +754,12 @@ export class Game {
     return target;
   }
 
+  heroRow(h) {
+    return h.slot >= 0 && h.slot < 2 ? "front" : "back";
+  }
+
   clampHeroPos(h, wx, wy) {
-    const band = h.def.front ? MOVE_BANDS.front : MOVE_BANDS.back;
+    const band = this.heroRow(h) === "front" ? MOVE_BANDS.front : MOVE_BANDS.back;
     let x = Math.max(110, Math.min(WORLD.w - 110, wx));
     let y = Math.max(band.minY, Math.min(band.maxY, wy));
     const anchor = SLOTS[h.slot] || SLOTS[0];
@@ -793,13 +797,15 @@ export class Game {
       }
     }
     if (!e) return;
-    const speed = h.def.front ? 105 : 88;
+    const row = this.heroRow(h);
+    const isMeleeRole = h.def.front;
+    const speed = isMeleeRole ? 105 : 88;
     const dx = e.x - h.x;
     const dy = e.y - h.y;
     const len = Math.hypot(dx, dy) || 1;
     let tx = h.x;
     let ty = h.y;
-    if (h.def.front) {
+    if (isMeleeRole) {
       // advance until comfortably in attack range
       const stopAt = Math.max(30, h.range * 0.7);
       if (bd > stopAt) {
@@ -807,7 +813,7 @@ export class Game {
         ty = h.y + (dy / len) * speed * dt;
       }
     } else {
-      // ranged: get in range; back off if an enemy is too close
+      // ranged: get in range; back off if an enemy is too close, but never leave the assigned row band
       if (bd < 170) {
         tx = h.x - (dx / len) * speed * dt;
         ty = h.y - (dy / len) * speed * dt;
@@ -818,6 +824,9 @@ export class Game {
         // strafe toward the target's column to keep lines readable
         tx = h.x + Math.sign(dx) * speed * 0.55 * dt;
       }
+      // Keep the hero inside its own row band (front-row ranger stays in front row)
+      const band = row === "front" ? MOVE_BANDS.front : MOVE_BANDS.back;
+      ty = Math.max(band.minY, Math.min(band.maxY, ty));
     }
     const p = this.clampHeroPos(h, tx, ty);
     h.x = p.x;
