@@ -94,6 +94,8 @@ export class Game {
       slot,
       x: pos ? pos.x : 450,
       y: pos ? pos.y : 1200,
+      homeX: pos ? pos.x : 450,
+      homeY: pos ? pos.y : 1200,
       hp: Math.round(def.hp * mult),
       maxHp: Math.round(def.hp * mult),
       atk: Math.round(def.atk * mult),
@@ -144,6 +146,7 @@ export class Game {
 
     this.updateHeroes(dt);
     this.updateEnemies(dt);
+    this.resolveCollisions();
     this.updateCrystals(dt);
     this.updateWave(dt);
 
@@ -415,7 +418,8 @@ export class Game {
         }
       }
       if (!target) continue;
-      if (bd > e.range + 18) {
+      const stopDist = Math.max(e.range + 18, e.r + this.heroRadius(target) + 10);
+      if (bd > stopDist) {
         const dx = target.x - e.x;
         const dy = target.y - e.y;
         const len = Math.hypot(dx, dy) || 1;
@@ -500,6 +504,8 @@ export class Game {
     const pos = SLOTS[dead.slot] || SLOTS[0];
     reserve.x = pos.x;
     reserve.y = pos.y;
+    reserve.homeX = pos.x;
+    reserve.homeY = pos.y;
     this.pendingReserve = null;
     this.deployPromptActive = false;
     if (this.state === "deploy") this.state = "playing";
@@ -791,13 +797,18 @@ export class Game {
     const p = this.clampHeroPos(h, wx, wy);
     h.x = p.x;
     h.y = p.y;
+    h.homeX = p.x;
+    h.homeY = p.y;
+  }
+
+  heroRadius(h) {
+    return h.def.front ? 44 : 36;
   }
 
   updateHeroMovement(h, dt) {
-    if (this.wavePhase !== "spawning") return;
+    // When there are no enemies (or none in vision), drift back to the home position.
+    const homeDist = Math.hypot(h.x - h.homeX, h.y - h.homeY);
     const enemies = this.aliveEnemies();
-    if (!enemies.length) return;
-    // nearest enemy
     let e = null;
     let bd = Infinity;
     for (const en of enemies) {
@@ -807,41 +818,79 @@ export class Game {
         e = en;
       }
     }
-    if (!e) return;
     const vision = h.def.vision || 480;
-    if (bd > vision) return; // do not move until an enemy enters vision range
+    const noThreat = this.wavePhase !== "spawning" || !e || bd > vision;
+    if (noThreat) {
+      if (homeDist > 2) {
+        const s = 150 * dt;
+        const ux = (h.homeX - h.x) / homeDist;
+        const uy = (h.homeY - h.y) / homeDist;
+        const step = Math.min(s, homeDist);
+        const p = this.clampHeroPos(h, h.x + ux * step, h.y + uy * step);
+        h.x = p.x;
+        h.y = p.y;
+      }
+      return;
+    }
+
     const row = this.heroRow(h);
     const isMeleeRole = h.def.front;
     const speed = isMeleeRole ? 105 : 88;
     const dx = e.x - h.x;
     const dy = e.y - h.y;
     const len = Math.hypot(dx, dy) || 1;
+    const hr = this.heroRadius(h);
+    const minGap = hr + e.r + 10;
     let tx = h.x;
     let ty = h.y;
     if (isMeleeRole) {
-      // advance until comfortably in attack range
-      const stopAt = Math.max(30, h.range * 0.7);
+      // advance until comfortably in attack range, but never overlap the enemy
+      const stopAt = Math.max(h.range * 0.7, minGap);
       if (bd > stopAt) {
         tx = h.x + (dx / len) * speed * dt;
         ty = h.y + (dy / len) * speed * dt;
       }
     } else {
-      // ranged: get in range; back off if an enemy is too close, but never leave the assigned row band
-      if (bd < 170) {
+      // ranged: get in range; back off if an enemy is too close, never leave the row band
+      const tooClose = Math.max(170, minGap + 20);
+      if (bd < tooClose) {
         tx = h.x - (dx / len) * speed * dt;
         ty = h.y - (dy / len) * speed * dt;
       } else if (bd > h.range * 0.92) {
         tx = h.x + (dx / len) * speed * dt;
         ty = h.y + (dy / len) * speed * dt;
       } else if (Math.abs(dx) > 26) {
-        // strafe toward the target's column to keep lines readable
         tx = h.x + Math.sign(dx) * speed * 0.55 * dt;
+        ty = h.y + Math.sign(dy) * speed * 0.3 * dt;
       }
-      // clampHeroPos below keeps the hero inside its own row band
     }
     const p = this.clampHeroPos(h, tx, ty);
     h.x = p.x;
     h.y = p.y;
+  }
+
+  resolveCollisions() {
+    const heroes = this.getAliveActive();
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      for (const h of heroes) {
+        const hr = this.heroRadius(h);
+        const minD = e.r + hr + 5;
+        let dx = e.x - h.x;
+        let dy = e.y - h.y;
+        let d = Math.hypot(dx, dy);
+        if (d < minD) {
+          if (d < 0.0001) {
+            dx = 0;
+            dy = -1;
+            d = 1;
+          }
+          const push = minD - d;
+          e.x += (dx / d) * push;
+          e.y += (dy / d) * push;
+        }
+      }
+    }
   }
 
   tap(wx, wy) {
