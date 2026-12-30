@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Hero-Deck Horde — Prototype</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <canvas id="game"></canvas>
+        <div id="hud" class="hidden">
+          <div class="hud-row">
+            <div id="hud-wave" class="hud-pill">Wave 1/12</div>
+            <div class="hud-xp">
+              <div class="hud-xp-track"><div id="hud-xp-fill"></div></div>
+              <div class="hud-xp-meta">
+                <span id="hud-level">Lv 1</span>
+                <span id="hud-xp-text">0/4 XP</span>
+              </div>
+            </div>
+            <div id="hud-catalyst" class="hud-pill gold">Catalysts: 0</div>
+          </div>
+          <button id="hud-reserve" class="hud-deploy hidden">Deploy Reserve</button>
+        </div>
+        <div id="toast"></div>
+        <div id="overlay"></div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
