@@ -157,14 +157,26 @@ function drawHeroes(ctx, game, t) {
     const r = h.def.front ? 44 : 36;
 
     // debug: vision range
+    const vr = h.def.vision || 480;
     ctx.save();
-    ctx.globalAlpha = 0.22;
-    ctx.setLineDash([8, 10]);
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.75;
+    ctx.setLineDash([14, 10]);
+    ctx.lineWidth = 4;
     ctx.strokeStyle = h.def.color;
     ctx.beginPath();
-    ctx.arc(h.x, h.y, h.def.vision || 480, 0, Math.PI * 2);
+    ctx.arc(h.x, h.y, vr, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = h.def.color;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, vr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`VISION ${vr}`, h.x, h.y - vr - 8);
     ctx.restore();
 
     // shadow
