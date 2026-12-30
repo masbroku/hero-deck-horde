@@ -155,6 +155,18 @@ function drawHeroes(ctx, game, t) {
   for (const h of game.heroes) {
     if (!h.alive || !h.active) continue;
     const r = h.def.front ? 44 : 36;
+
+    // debug: vision range
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.setLineDash([8, 10]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = h.def.color;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.def.vision || 480, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
     // shadow
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.beginPath();
