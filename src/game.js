@@ -172,6 +172,8 @@ export class Game {
       if (h.atkBuffTimer > 0) h.atkBuffTimer -= dt;
       if (!h.active) continue;
 
+      this.updateHeroMovement(h, dt);
+
       h.cooldown -= dt;
 
       // skill cooldowns & casting
@@ -752,8 +754,7 @@ export class Game {
     return target;
   }
 
-  moveHero(h, wx, wy) {
-    if (!h || !h.alive || !h.active) return;
+  clampHeroPos(h, wx, wy) {
     const band = h.def.front ? MOVE_BANDS.front : MOVE_BANDS.back;
     let x = Math.max(110, Math.min(WORLD.w - 110, wx));
     let y = Math.max(band.minY, Math.min(band.maxY, wy));
@@ -765,11 +766,62 @@ export class Game {
     if (d > tether) {
       x = anchor.x + (dx / d) * tether;
       y = anchor.y + (dy / d) * tether;
-      // re-clamp after tether
       y = Math.max(band.minY, Math.min(band.maxY, y));
     }
-    h.x = x;
-    h.y = y;
+    return { x, y };
+  }
+
+  moveHero(h, wx, wy) {
+    if (!h || !h.alive || !h.active) return;
+    const p = this.clampHeroPos(h, wx, wy);
+    h.x = p.x;
+    h.y = p.y;
+  }
+
+  updateHeroMovement(h, dt) {
+    if (this.wavePhase !== "spawning") return;
+    const enemies = this.aliveEnemies();
+    if (!enemies.length) return;
+    // nearest enemy
+    let e = null;
+    let bd = Infinity;
+    for (const en of enemies) {
+      const d = dist(h.x, h.y, en.x, en.y);
+      if (d < bd) {
+        bd = d;
+        e = en;
+      }
+    }
+    if (!e) return;
+    const speed = h.def.front ? 105 : 88;
+    const dx = e.x - h.x;
+    const dy = e.y - h.y;
+    const len = Math.hypot(dx, dy) || 1;
+    let tx = h.x;
+    let ty = h.y;
+    if (h.def.front) {
+      // advance until comfortably in attack range
+      const stopAt = Math.max(30, h.range * 0.7);
+      if (bd > stopAt) {
+        tx = h.x + (dx / len) * speed * dt;
+        ty = h.y + (dy / len) * speed * dt;
+      }
+    } else {
+      // ranged: get in range; back off if an enemy is too close
+      if (bd < 170) {
+        tx = h.x - (dx / len) * speed * dt;
+        ty = h.y - (dy / len) * speed * dt;
+      } else if (bd > h.range * 0.92) {
+        tx = h.x + (dx / len) * speed * dt;
+        ty = h.y + (dy / len) * speed * dt;
+      } else if (Math.abs(dx) > 26) {
+        // strafe toward the target's column to keep lines readable
+        tx = h.x + Math.sign(dx) * speed * 0.55 * dt;
+      }
+    }
+    const p = this.clampHeroPos(h, tx, ty);
+    h.x = p.x;
+    h.y = p.y;
   }
 
   tap(wx, wy) {
