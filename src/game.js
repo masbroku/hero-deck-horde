@@ -635,7 +635,7 @@ export class Game {
     if (this.catalysts <= 0) return [];
     const out = [];
     for (const h of this.heroes) {
-      if (h.evolved) continue;
+      if (h.evolved || !h.alive) continue;
       const recipe = RECIPES.find((r) => r.hero === h.id);
       if (!recipe) continue;
       const [a, b] = recipe.pair;
@@ -666,7 +666,7 @@ export class Game {
     }
     const pool = [];
     for (const h of this.heroes) {
-      if (h.evolved) continue;
+      if (h.evolved || !h.alive) continue;
       for (const sid of h.def.skills) {
         const def = SKILL_DEFS[sid];
         if (!def) continue;

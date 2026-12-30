@@ -207,7 +207,7 @@ function showDraft() {
   overlayKey = "draft";
   const cards = game.currentDraft || [];
   const recipeHints = game.heroes
-    .filter((h) => !h.evolved && RECIPES.some((r) => r.hero === h.id))
+    .filter((h) => h.alive && !h.evolved && RECIPES.some((r) => r.hero === h.id))
     .map((h) => {
       const r = RECIPES.find((x) => x.hero === h.id);
       const [a, b] = r.pair;
