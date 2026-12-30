@@ -27,7 +27,7 @@ export function render(ctx, game, realTime) {
   ctx.roundRect(130, 1020, 640, 460, 80);
   ctx.fill();
 
-  if (game.canReposition()) drawMoveBands(ctx, game, realTime);
+  drawMoveBands(ctx, game, realTime);
   drawCrystals(ctx, game, realTime);
   drawHeroes(ctx, game, realTime);
   drawEnemies(ctx, game);
@@ -95,26 +95,59 @@ function diamondStroke(ctx, x, y, r) {
 }
 
 function drawMoveBands(ctx, game, t) {
-  const alpha = 0.55 + Math.sin(t * 4) * 0.15;
+  const canMove = game.canReposition();
+  const alpha = canMove ? 0.65 + Math.sin(t * 4) * 0.15 : 0.32;
+  const fb = game.getBand("front");
+  const bb = game.getBand("back");
+  const fl = game.getFrontLineY();
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.setLineDash([10, 10]);
-  ctx.lineWidth = 3;
-  const fb = game.getBand("front");
-  const bb = game.getBand("back");
-  ctx.strokeStyle = "rgba(110,168,255,0.75)";
+  ctx.lineWidth = canMove ? 3 : 2;
+
+  // Front band
+  ctx.fillStyle = "rgba(110,168,255,0.06)";
+  ctx.fillRect(110, fb.minY, 680, fb.maxY - fb.minY);
+  ctx.strokeStyle = "rgba(110,168,255,0.85)";
   ctx.beginPath();
   ctx.roundRect(110, fb.minY, 680, fb.maxY - fb.minY, 26);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(123,228,149,0.6)";
+
+  // Back band
+  ctx.fillStyle = "rgba(123,228,149,0.05)";
+  ctx.fillRect(110, bb.minY, 680, bb.maxY - bb.minY);
+  ctx.strokeStyle = "rgba(123,228,149,0.7)";
   ctx.beginPath();
   ctx.roundRect(110, bb.minY, 680, bb.maxY - bb.minY, 26);
   ctx.stroke();
+
+  // Topmost frontliner reference line
+  ctx.setLineDash([6, 8]);
+  ctx.strokeStyle = "rgba(255,255,255,0.45)";
+  ctx.beginPath();
+  ctx.moveTo(30, fl);
+  ctx.lineTo(WORLD.w - 30, fl);
+  ctx.stroke();
+
   ctx.setLineDash([]);
-  ctx.fillStyle = "rgba(255,255,255,0.86)";
-  ctx.font = "bold 22px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Reposition — drag heroes inside their band", WORLD.w / 2, Math.max(80, fb.minY - 28));
+  ctx.globalAlpha = Math.max(0.5, alpha);
+  ctx.font = "bold 20px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(160,200,255,0.9)";
+  ctx.fillText("FRONT", 124, fb.minY + 24);
+  ctx.fillStyle = "rgba(160,240,185,0.9)";
+  ctx.fillText("BACK", 124, bb.minY + 24);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.font = "bold 15px system-ui, sans-serif";
+  ctx.fillText(`front line y=${Math.round(fl)}`, WORLD.w - 124, fl - 8);
+
+  if (canMove) {
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.font = "bold 22px system-ui, sans-serif";
+    ctx.fillText("Reposition — drag heroes inside their band", WORLD.w / 2, Math.max(80, fb.minY - 28));
+  }
   ctx.restore();
 }
 
