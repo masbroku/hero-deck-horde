@@ -758,20 +758,31 @@ export class Game {
     return h.slot >= 0 && h.slot < 2 ? "front" : "back";
   }
 
-  clampHeroPos(h, wx, wy) {
-    const band = this.heroRow(h) === "front" ? MOVE_BANDS.front : MOVE_BANDS.back;
-    let x = Math.max(110, Math.min(WORLD.w - 110, wx));
-    let y = Math.max(band.minY, Math.min(band.maxY, wy));
-    const anchor = SLOTS[h.slot] || SLOTS[0];
-    const dx = x - anchor.x;
-    const dy = y - anchor.y;
-    const d = Math.hypot(dx, dy);
-    const tether = 180;
-    if (d > tether) {
-      x = anchor.x + (dx / d) * tether;
-      y = anchor.y + (dy / d) * tether;
-      y = Math.max(band.minY, Math.min(band.maxY, y));
+  // Topmost front-row hero defines the moving front line.
+  getFrontLineY() {
+    const fronts = this.heroes.filter(
+      (h) => h.alive && h.active && this.heroRow(h) === "front"
+    );
+    if (!fronts.length) return 1100;
+    const minY = Math.min(...fronts.map((h) => h.y));
+    return Math.max(760, Math.min(1170, minY));
+  }
+
+  // Bands are relative to the front line so the formation advances together.
+  getBand(row) {
+    const fl = this.getFrontLineY();
+    if (row === "front") {
+      return { minY: Math.max(720, fl - 60), maxY: Math.min(1180, fl + 160) };
     }
+    return { minY: Math.min(1400, fl + 200), maxY: Math.min(1470, fl + 460) };
+  }
+
+  clampHeroPos(h, wx, wy) {
+    const band = this.getBand(this.heroRow(h));
+    const anchor = SLOTS[h.slot] || SLOTS[0];
+    let x = Math.max(110, Math.min(WORLD.w - 110, wx));
+    x = Math.max(anchor.x - 220, Math.min(anchor.x + 220, x));
+    const y = Math.max(band.minY, Math.min(band.maxY, wy));
     return { x, y };
   }
 
@@ -824,9 +835,7 @@ export class Game {
         // strafe toward the target's column to keep lines readable
         tx = h.x + Math.sign(dx) * speed * 0.55 * dt;
       }
-      // Keep the hero inside its own row band (front-row ranger stays in front row)
-      const band = row === "front" ? MOVE_BANDS.front : MOVE_BANDS.back;
-      ty = Math.max(band.minY, Math.min(band.maxY, ty));
+      // clampHeroPos below keeps the hero inside its own row band
     }
     const p = this.clampHeroPos(h, tx, ty);
     h.x = p.x;

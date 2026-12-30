@@ -100,19 +100,21 @@ function drawMoveBands(ctx, game, t) {
   ctx.globalAlpha = alpha;
   ctx.setLineDash([10, 10]);
   ctx.lineWidth = 3;
+  const fb = game.getBand("front");
+  const bb = game.getBand("back");
   ctx.strokeStyle = "rgba(110,168,255,0.75)";
   ctx.beginPath();
-  ctx.roundRect(110, 900, 680, 260, 26);
+  ctx.roundRect(110, fb.minY, 680, fb.maxY - fb.minY, 26);
   ctx.stroke();
   ctx.strokeStyle = "rgba(123,228,149,0.6)";
   ctx.beginPath();
-  ctx.roundRect(110, 1230, 680, 240, 26);
+  ctx.roundRect(110, bb.minY, 680, bb.maxY - bb.minY, 26);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = "rgba(255,255,255,0.86)";
   ctx.font = "bold 22px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Reposition — drag heroes inside their band", WORLD.w / 2, 875);
+  ctx.fillText("Reposition — drag heroes inside their band", WORLD.w / 2, Math.max(80, fb.minY - 28));
   ctx.restore();
 }
 
