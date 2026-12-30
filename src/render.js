@@ -167,7 +167,7 @@ function drawHeroes(ctx, game, t) {
     ctx.arc(h.x, h.y, vr, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.055;
     ctx.fillStyle = h.def.color;
     ctx.beginPath();
     ctx.arc(h.x, h.y, vr, 0, Math.PI * 2);
