@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js";
+} from "./data.js?v=20261230a";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -671,7 +671,7 @@ export class Game {
         const def = SKILL_DEFS[sid];
         if (!def) continue;
         const level = h.skills[sid]?.level || 0;
-        if (level >= def.maxLevel) continue;
+        if (level >= def.maxLevel) continue; // maxed skills never enter the raffle
         let weight = 1;
         const recipe = RECIPES.find((r) => r.hero === h.id && r.pair.includes(sid));
         if (recipe) {

@@ -1,6 +1,6 @@
-import { Game } from "./game.js";
-import { render } from "./render.js";
-import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js";
+import { Game } from "./game.js?v=20261230a";
+import { render } from "./render.js?v=20261230a";
+import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230a";
 
 const SAVE_KEY = "hdhr.save.v1";
 const DEFAULT_SAVE = {
@@ -227,7 +227,7 @@ function showDraft() {
             <div class="card-owner">${c.ownerName || ""}</div>
             <div class="card-type">${c.type === "evolved" ? "EVOLUTION" : c.type === "xp" ? "UTILITY" : "SKILL"}</div>
             <div class="card-name">${c.name}</div>
-            <div class="card-level">${c.type === "skill" ? `Lv ${c.level}/3` : c.type === "evolved" ? "MAX" : ""}</div>
+            <div class="card-level">${c.type === "skill" ? (c.level <= 1 ? "NEW · Lv 1/3" : `UPGRADE · Lv ${c.level - 1} → ${c.level}/3`) : c.type === "evolved" ? "EVOLUTION · MAX" : ""}</div>
             <div class="card-desc">${c.desc}</div>
           </button>`
           )
