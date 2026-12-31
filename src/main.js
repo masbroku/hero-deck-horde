@@ -1,6 +1,6 @@
-import { Game } from "./game.js?v=20261230k";
-import { render } from "./render.js?v=20261230k";
-import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230k";
+import { Game } from "./game.js?v=20261230l";
+import { render } from "./render.js?v=20261230l";
+import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230l";
 
 const SAVE_KEY = "hdhr.save.v1";
 const DEFAULT_SAVE = {
