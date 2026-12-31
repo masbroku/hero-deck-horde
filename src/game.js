@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230f";
+} from "./data.js?v=20261230g";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -553,7 +553,7 @@ export class Game {
     if (c.type === "catalyst") {
       this.catalysts += 1;
       this.addXp(c.value);
-      this.addFx({ type: "text", x: c.x, y: c.y - 20, text: `Catalyst +${c.value} XP`, life: 1.2, color: "#ffd166" });
+      this.addFx({ type: "text", x: c.x, y: c.y - 20, text: `Splice Core +${c.value} XP`, life: 1.2, color: "#ffd166" });
     } else {
       this.addXp(c.value);
       this.addFx({ type: "float", x: c.x, y: c.y - 10, text: `+${c.value}`, life: 0.55, color: "#7be495" });
