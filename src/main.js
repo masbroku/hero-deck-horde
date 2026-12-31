@@ -1,6 +1,6 @@
-import { Game } from "./game.js?v=20261230g";
-import { render } from "./render.js?v=20261230g";
-import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230g";
+import { Game } from "./game.js?v=20261230h";
+import { render } from "./render.js?v=20261230h";
+import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230h";
 
 const SAVE_KEY = "hdhr.save.v1";
 const DEFAULT_SAVE = {
@@ -9,7 +9,8 @@ const DEFAULT_SAVE = {
   shards: { ogre: 0 },
   heroLevels: { ogre: 1 },
   bossFirstClear: false,
-  active: ["knight", "ranger", "priest", "witch"],
+  active: ["knight", "ranger", "priest"],
+  rows: { knight: "front", ranger: "back", priest: "back", witch: "back", ogre: "front" },
   settings: { autoCollect: false, autoSwap: true },
 };
 
@@ -23,6 +24,7 @@ function loadSave() {
       ...s,
       shards: { ...DEFAULT_SAVE.shards, ...(s.shards || {}) },
       heroLevels: { ...DEFAULT_SAVE.heroLevels, ...(s.heroLevels || {}) },
+      rows: { ...DEFAULT_SAVE.rows, ...(s.rows || {}) },
       settings: { ...DEFAULT_SAVE.settings, ...(s.settings || {}) },
     };
   } catch {
@@ -71,21 +73,29 @@ function unlockedHeroIds() {
   return save.unlocked.filter((id) => HERO_DEFS[id]);
 }
 
+function heroRow(id) {
+  return save.rows?.[id] === "front" ? "front" : "back";
+}
+
 function normalizeActive() {
   const unlocked = unlockedHeroIds();
   save.active = (save.active || []).filter((id) => unlocked.includes(id));
-  // fill up to 4
+  // Fill up to 3 active heroes.
   for (const id of unlocked) {
-    if (save.active.length >= 4) break;
+    if (save.active.length >= 3) break;
     if (!save.active.includes(id)) save.active.push(id);
   }
   if (save.active.length === 0 && unlocked.length) save.active = [unlocked[0]];
-  save.active = save.active.slice(0, 4);
+  save.active = save.active.slice(0, 3);
+  if (!save.rows) save.rows = {};
+  for (const id of unlocked) {
+    if (!save.rows[id]) save.rows[id] = HERO_DEFS[id].front ? "front" : "back";
+  }
 }
 
-function reserveFor(activeIds) {
+function reservesFor(activeIds) {
   const unlocked = unlockedHeroIds();
-  return unlocked.find((id) => !activeIds.includes(id)) || null;
+  return unlocked.filter((id) => !activeIds.includes(id)).slice(0, 2);
 }
 
 // ---------- Lobby ----------
@@ -95,7 +105,7 @@ function showLobby() {
   normalizeActive();
   const unlocked = unlockedHeroIds();
   const active = save.active;
-  const reserve = reserveFor(active);
+  const reserves = reservesFor(active);
 
   const shards = save.shards.ogre || 0;
   const ogreUnlocked = save.unlocked.includes("ogre");
@@ -108,7 +118,8 @@ function showLobby() {
     .map((h) => {
       const isUnlocked = save.unlocked.includes(h.id);
       const isActive = active.includes(h.id);
-      const isReserve = reserve === h.id;
+      const isReserve = reserves.includes(h.id);
+      const row = heroRow(h.id);
       if (!isUnlocked) {
         return `<div class="hero-card locked">
           <div class="hero-dot" style="background:${h.color}"></div>
@@ -122,6 +133,7 @@ function showLobby() {
         <div class="hero-name">${h.name}</div>
         <div class="hero-role">${h.title} · ${h.role}</div>
         <div class="hero-tag">${isActive ? "ACTIVE" : isReserve ? "RESERVE" : "BENCH"}</div>
+        ${isActive ? `<button class="row-toggle ${row}" data-row-hero="${h.id}">${row === "front" ? "FRONT ROW" : "BACK ROW"}</button>` : ""}
       </div>`;
     })
     .join("");
@@ -130,11 +142,11 @@ function showLobby() {
     <div class="panel lobby-panel">
       <div class="eyebrow">Prototype · MVP</div>
       <h1>After the Bloom</h1>
-      <p class="sub">Build a deck of 4 heroes. Skills are random; evolutions must be earned.</p>
+      <p class="sub">Pick 3 active heroes and assign each to front or back row. Skills are random; evolutions must be earned.</p>
       <div class="roster">${heroCards}</div>
       <div class="lobby-row">
-        <span class="label">Active: ${active.length}/4</span>
-        <span class="label">Reserve: ${reserve ? HERO_DEFS[reserve].name : "—"}</span>
+        <span class="label">Active: ${active.length}/3</span>
+        <span class="label">Reserves: ${reserves.length ? reserves.map((id) => HERO_DEFS[id].name).join(", ") : "—"}</span>
       </div>
       <div class="toggles">
         <label><input type="checkbox" id="set-auto-collect" ${save.settings.autoCollect ? "checked" : ""}/> Auto-collect crystals</label>
@@ -147,8 +159,18 @@ function showLobby() {
   `;
 
   overlay.classList.remove("hidden");
+  overlay.querySelectorAll(".row-toggle").forEach((el) => {
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const id = el.dataset.rowHero;
+      save.rows[id] = heroRow(id) === "front" ? "back" : "front";
+      persist();
+      showLobby();
+    });
+  });
   overlay.querySelectorAll(".hero-card[data-hero]").forEach((el) => {
-    el.addEventListener("click", () => {
+    el.addEventListener("click", (ev) => {
+      if (ev.target.closest(".row-toggle")) return;
       const id = el.dataset.hero;
       const idx = save.active.indexOf(id);
       if (idx >= 0) {
@@ -158,8 +180,8 @@ function showLobby() {
         }
         save.active.splice(idx, 1);
       } else {
-        if (save.active.length >= 4) {
-          showToast("Max 4 active heroes. Bench a hero first.");
+        if (save.active.length >= 3) {
+          showToast("Max 3 active heroes. Bench a hero first.");
           return;
         }
         save.active.push(id);
@@ -188,12 +210,12 @@ function showLobby() {
 
 function startRun() {
   normalizeActive();
-  const activeIds = save.active.slice();
-  const reserveId = reserveFor(activeIds);
+  const active = save.active.map((id) => ({ id, row: heroRow(id) }));
+  const reserves = reservesFor(save.active);
   game = new Game({
     save,
-    activeIds,
-    reserveId,
+    active,
+    reserves,
     seed: (Date.now() & 0xffffffff) >>> 0,
     onEvent: () => {},
   });

@@ -422,3 +422,27 @@ h1 {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+.row-toggle {
+  margin-top: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #cfe0ff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  border-radius: 7px;
+  padding: 4px 8px;
+  cursor: pointer;
+  width: 100%;
+}
+.row-toggle.front {
+  color: #bcd7ff;
+  border-color: rgba(110, 168, 255, 0.55);
+  background: rgba(110, 168, 255, 0.16);
+}
+.row-toggle.back {
+  color: #b9f5cc;
+  border-color: rgba(123, 228, 149, 0.45);
+  background: rgba(123, 228, 149, 0.12);
+}

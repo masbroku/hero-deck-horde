@@ -7,18 +7,16 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230g";
+} from "./data.js?v=20261230h";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
   back: { minY: 1230, maxY: 1470 },
 };
-export const SLOTS = [
-  { x: 300, y: 1100 },
-  { x: 600, y: 1100 },
-  { x: 300, y: 1320 },
-  { x: 600, y: 1320 },
-];
+export const COLS = [225, 450, 675];
+export function anchorFor(slot, row) {
+  return { x: COLS[slot] ?? 450, y: row === "front" ? 1100 : 1320 };
+}
 
 function dist(ax, ay, bx, by) {
   return Math.hypot(ax - bx, ay - by);
@@ -36,7 +34,7 @@ export function mulberry32(seed) {
 }
 
 export class Game {
-  constructor({ save, activeIds, reserveId, seed = Date.now(), onEvent = () => {} }) {
+  constructor({ save, active = [], reserves = [], seed = Date.now(), onEvent = () => {} }) {
     this.save = save;
     this.settings = save.settings || { autoCollect: false, autoSwap: true };
     this.rng = mulberry32(seed);
@@ -64,34 +62,34 @@ export class Game {
     this.pendingReserve = null;
     this.deployPromptActive = false;
     this.deployCountdown = 0;
-    this.activeIds = activeIds;
-    this.reserveId = reserveId;
     this.heroes = [];
     this.draggingHero = null;
     this.threat = { alert: false, lead: null, leadDist: Infinity };
 
-    const activeHeroes = activeIds.map((id) => HERO_DEFS[id]).filter(Boolean);
-    // Front-role heroes get front slots first.
-    const fronts = activeHeroes.filter((d) => d.front);
-    const backs = activeHeroes.filter((d) => !d.front);
-    const ordered = [...fronts, ...backs].slice(0, 4);
-    ordered.forEach((def, i) => {
-      const slot = SLOTS[i];
-      this.heroes.push(this.makeHero(def, i, slot, true));
+    const activeList = (active || []).slice(0, 3);
+    activeList.forEach((entry, i) => {
+      const def = HERO_DEFS[entry.id];
+      if (!def) return;
+      const row = entry.row === "front" ? "front" : "back";
+      const pos = anchorFor(i, row);
+      this.heroes.push(this.makeHero(def, i, pos, true, row));
     });
-    if (reserveId && HERO_DEFS[reserveId] && !activeIds.includes(reserveId)) {
-      this.heroes.push(this.makeHero(HERO_DEFS[reserveId], -1, null, false));
+    const activeIds = activeList.map((e) => e.id);
+    for (const rid of (reserves || []).slice(0, 2)) {
+      if (!HERO_DEFS[rid] || activeIds.includes(rid)) continue;
+      this.heroes.push(this.makeHero(HERO_DEFS[rid], -1, null, false, HERO_DEFS[rid].front ? "front" : "back"));
     }
   }
 
-  makeHero(def, slot, pos, active) {
+  makeHero(def, slot, pos, active, row = def.front ? "front" : "back") {
     const lvl = this.save.heroLevels?.[def.id] || 1;
     const mult = 1 + (lvl - 1) * 0.08;
     return {
       def,
       id: def.id,
       name: def.name,
-      side: def.front ? "front" : "back",
+      row,
+      side: row,
       slot,
       x: pos ? pos.x : 450,
       y: pos ? pos.y : 1200,
@@ -505,7 +503,9 @@ export class Game {
     if (!dead) return false;
     reserve.active = true;
     reserve.slot = dead.slot;
-    const pos = SLOTS[dead.slot] || SLOTS[0];
+    reserve.row = dead.row;
+    reserve.side = dead.row;
+    const pos = anchorFor(dead.slot, dead.row);
     reserve.x = pos.x;
     reserve.y = pos.y;
     reserve.homeX = pos.x;
@@ -769,7 +769,7 @@ export class Game {
   }
 
   heroRow(h) {
-    return h.slot >= 0 && h.slot < 2 ? "front" : "back";
+    return h.row || (h.def.front ? "front" : "back");
   }
 
   // Topmost front-row hero defines the moving front line.
@@ -793,7 +793,7 @@ export class Game {
 
   clampHeroPos(h, wx, wy) {
     const band = this.getBand(this.heroRow(h));
-    const anchor = SLOTS[h.slot] || SLOTS[0];
+    const anchor = anchorFor(h.slot, this.heroRow(h));
     let x = Math.max(110, Math.min(WORLD.w - 110, wx));
     x = Math.max(anchor.x - 220, Math.min(anchor.x + 220, x));
     const y = Math.max(band.minY, Math.min(band.maxY, wy));
@@ -999,6 +999,6 @@ export class Game {
 
   getDeployPrompt() {
     if (this.state === "deploy") return true;
-    return !this.settings.autoSwap && this.getReserve() && this.getAliveActive().length < 4 && this.heroes.some((h) => !h.active && !h.alive && h.slot >= 0);
+    return !this.settings.autoSwap && this.getReserve() && this.getAliveActive().length < 3 && this.heroes.some((h) => !h.active && !h.alive && h.slot >= 0);
   }
 }
