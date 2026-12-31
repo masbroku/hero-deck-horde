@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230a";
+} from "./data.js?v=20261230b";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
