@@ -68,6 +68,7 @@ export class Game {
     this.reserveId = reserveId;
     this.heroes = [];
     this.draggingHero = null;
+    this.threat = { alert: false, lead: null, leadDist: Infinity };
 
     const activeHeroes = activeIds.map((id) => HERO_DEFS[id]).filter(Boolean);
     // Front-role heroes get front slots first.
@@ -137,6 +138,7 @@ export class Game {
     }
 
     this.time += dt;
+    this.computeThreat();
 
     // FX lifecycle
     for (const f of this.fx) {
@@ -805,6 +807,31 @@ export class Game {
     return h.def.front ? 44 : 36;
   }
 
+  computeThreat() {
+    const t = { alert: false, lead: null, leadDist: Infinity };
+    if (this.wavePhase === "spawning") {
+      const enemies = this.aliveEnemies();
+      if (enemies.length) {
+        for (const h of this.getAliveActive()) {
+          const vision = h.def.vision || 480;
+          let bd = Infinity;
+          for (const e of enemies) {
+            const d = dist(h.x, h.y, e.x, e.y);
+            if (d < bd) bd = d;
+          }
+          if (bd <= vision) {
+            t.alert = true;
+            if (bd < t.leadDist) {
+              t.leadDist = bd;
+              t.lead = h;
+            }
+          }
+        }
+      }
+    }
+    this.threat = t;
+  }
+
   updateHeroMovement(h, dt) {
     // When there are no enemies (or none in vision), drift back to the home position.
     const homeDist = Math.hypot(h.x - h.homeX, h.y - h.homeY);
@@ -819,8 +846,25 @@ export class Game {
       }
     }
     const vision = h.def.vision || 480;
-    const noThreat = this.wavePhase !== "spawning" || !e || bd > vision;
-    if (noThreat) {
+    const ownThreat = this.wavePhase === "spawning" && e && bd <= vision;
+    if (!ownThreat) {
+      const threat = this.threat;
+      if (threat.alert && threat.lead && threat.lead !== h) {
+        // Team is engaged: drift slowly toward the lead hero until we see an enemy ourselves.
+        const lead = threat.lead;
+        const lx = lead.x - h.x;
+        const ly = lead.y - h.y;
+        const ld = Math.hypot(lx, ly);
+        if (ld > 4) {
+          const followSpeed = 46;
+          const step = Math.min(followSpeed * dt, ld);
+          const p = this.clampHeroPos(h, h.x + (lx / ld) * step, h.y + (ly / ld) * step);
+          h.x = p.x;
+          h.y = p.y;
+        }
+        return;
+      }
+      // No team alert: drift back to home.
       if (homeDist > 2) {
         const s = 150 * dt;
         const ux = (h.homeX - h.x) / homeDist;
