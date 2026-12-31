@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230e";
+} from "./data.js?v=20261230f";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -457,7 +457,7 @@ export class Game {
     this.addFx({ type: "burst", x: e.x, y: e.y, color: e.color, life: 0.35, r: e.r * 2 });
     if (e.kind === "miniboss" || e.kind === "boss") {
       this.dropCrystal(e.x, e.y, "catalyst", e.kind === "boss" ? 8 : 5);
-      this.addFx({ type: "text", x: e.x, y: e.y - 30, text: "CATALYST CRYSTAL!", life: 1.4, color: "#ffd166" });
+      this.addFx({ type: "text", x: e.x, y: e.y - 30, text: "SPLICE CORE!", life: 1.4, color: "#ffd166" });
     } else if (e.kind === "elite") {
       this.dropCrystal(e.x, e.y, "xp", 3);
     } else if (this.rng() < 0.35) {
@@ -719,7 +719,7 @@ export class Game {
     }
     // filler if somehow fewer than 3
     if (cards.length === 0) {
-      cards.push({ type: "xp", name: "Crystal Dust", desc: "Gain 4 XP.", level: 0 });
+      cards.push({ type: "xp", name: "Bloom Dust", desc: "Gain 4 XP.", level: 0 });
     }
     return cards;
   }

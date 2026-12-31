@@ -1,6 +1,6 @@
-import { Game } from "./game.js?v=20261230e";
-import { render } from "./render.js?v=20261230e";
-import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230e";
+import { Game } from "./game.js?v=20261230f";
+import { render } from "./render.js?v=20261230f";
+import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230f";
 
 const SAVE_KEY = "hdhr.save.v1";
 const DEFAULT_SAVE = {
@@ -129,7 +129,7 @@ function showLobby() {
   overlay.innerHTML = `
     <div class="panel lobby-panel">
       <div class="eyebrow">Prototype · MVP</div>
-      <h1>Hero-Deck Horde</h1>
+      <h1>After the Bloom</h1>
       <p class="sub">Build a deck of 4 heroes. Skills are random; evolutions must be earned.</p>
       <div class="roster">${heroCards}</div>
       <div class="lobby-row">
@@ -140,7 +140,7 @@ function showLobby() {
         <label><input type="checkbox" id="set-auto-collect" ${save.settings.autoCollect ? "checked" : ""}/> Auto-collect crystals</label>
         <label><input type="checkbox" id="set-auto-swap" ${save.settings.autoSwap ? "checked" : ""}/> Auto-swap reserves</label>
       </div>
-      <div class="boss-progress">Boss shards: <b>${shards}</b> / ${SHARD_UNLOCK} ${ogreUnlocked ? `· Gorgor Lv${ogreLevel}` : ""}</div>
+      <div class="boss-progress">Mutagen Shards: <b>${shards}</b> / ${SHARD_UNLOCK} ${ogreUnlocked ? `· Gorgor Lv${ogreLevel}` : ""}</div>
       <button id="start-run" class="btn primary">Start Run</button>
       <button id="reset-save" class="btn ghost small">Reset save</button>
     </div>
@@ -233,7 +233,7 @@ function showDraft() {
           )
           .join("")}
       </div>
-      <div class="hint">Catalysts: ${game.catalysts} · Pick 1</div>
+      <div class="hint">Splice Cores: ${game.catalysts} · Pick 1</div>
     </div>
   `;
   overlay.classList.remove("hidden");
@@ -255,7 +255,7 @@ function showResult() {
   let shardText = "";
   if (won) {
     const gained = awardBossShards();
-    shardText = `<div class="reward">Shards earned: <b>+${gained}</b> · Total: ${save.shards.ogre || 0}/${SHARD_UNLOCK}</div>`;
+    shardText = `<div class="reward">Mutagen Shards earned: <b>+${gained}</b> · Total: ${save.shards.ogre || 0}/${SHARD_UNLOCK}</div>`;
   }
   overlay.innerHTML = `
     <div class="panel result-panel ${won ? "win" : "lose"}">
@@ -264,7 +264,7 @@ function showResult() {
       <div class="stats">
         <div>Wave reached: ${game.waveNumber()}/${WAVE_COUNT}</div>
         <div>Level reached: ${game.level}</div>
-        <div>Catalysts: ${game.catalysts}</div>
+        <div>Splice Cores: ${game.catalysts}</div>
       </div>
       ${shardText}
       <button id="back-to-camp" class="btn primary">Return to Camp</button>
@@ -305,7 +305,7 @@ function updateHud() {
   const pct = Math.max(0, Math.min(1, game.xp / game.xpNeeded));
   hudXpFill.style.width = `${Math.round(pct * 100)}%`;
   hudXpText.textContent = `${Math.floor(game.xp)}/${game.xpNeeded} XP`;
-  hudCatalyst.textContent = `Catalysts: ${game.catalysts}`;
+  hudCatalyst.textContent = `Splice Cores: ${game.catalysts}`;
 
   const reserve = game.getReserve();
   const canDeploy = reserve && !game.settings.autoSwap && game.heroes.some((h) => h.slot >= 0 && !h.alive && !h.active);
