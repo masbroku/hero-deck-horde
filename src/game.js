@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230c";
+} from "./data.js?v=20261230d";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -744,7 +744,7 @@ export class Game {
 
   // ---------- Input ----------
   canReposition() {
-    return this.state === "playing" && this.wavePhase === "intermission";
+    return false; // drag-reposition removed
   }
 
   heroAt(wx, wy) {
@@ -916,6 +916,31 @@ export class Game {
 
   resolveCollisions() {
     const heroes = this.getAliveActive();
+    // hero-hero separation
+    for (let i = 0; i < heroes.length; i++) {
+      for (let j = i + 1; j < heroes.length; j++) {
+        const a = heroes[i];
+        const b = heroes[j];
+        const ra = this.heroRadius(a);
+        const rb = this.heroRadius(b);
+        const minD = ra + rb + 8;
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        if (d < minD) {
+          if (d < 0.0001) {
+            dx = 0;
+            dy = -1;
+            d = 1;
+          }
+          const push = (minD - d) / 2;
+          const pa = this.clampHeroPos(a, a.x - (dx / d) * push, a.y - (dy / d) * push);
+          const pb = this.clampHeroPos(b, b.x + (dx / d) * push, b.y + (dy / d) * push);
+          a.x = pa.x; a.y = pa.y;
+          b.x = pb.x; b.y = pb.y;
+        }
+      }
+    }
     for (const e of this.enemies) {
       if (!e.alive) continue;
       for (const h of heroes) {

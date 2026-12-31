@@ -1,6 +1,6 @@
-import { Game } from "./game.js?v=20261230c";
-import { render } from "./render.js?v=20261230c";
-import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230c";
+import { Game } from "./game.js?v=20261230d";
+import { render } from "./render.js?v=20261230d";
+import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230d";
 
 const SAVE_KEY = "hdhr.save.v1";
 const DEFAULT_SAVE = {
@@ -392,38 +392,11 @@ function pointerToWorld(ev) {
   const y = ((ev.clientY - rect.top) / rect.height) * canvas.height;
   return { x, y };
 }
-let draggingHero = null;
 canvas.addEventListener("pointerdown", (ev) => {
   if (!game || game.state !== "playing") return;
   const { x, y } = pointerToWorld(ev);
-  if (game.canReposition()) {
-    const h = game.heroAt(x, y);
-    if (h) {
-      draggingHero = h;
-      game.draggingHero = h;
-      canvas.setPointerCapture?.(ev.pointerId);
-      ev.preventDefault();
-      return;
-    }
-  }
   game.tap(x, y);
 });
-canvas.addEventListener("pointermove", (ev) => {
-  if (!game || !draggingHero || !game.canReposition()) return;
-  const { x, y } = pointerToWorld(ev);
-  game.moveHero(draggingHero, x, y);
-});
-function endDrag(ev) {
-  if (draggingHero) {
-    draggingHero = null;
-    if (game) game.draggingHero = null;
-    if (ev && canvas.releasePointerCapture) {
-      try { canvas.releasePointerCapture(ev.pointerId); } catch {}
-    }
-  }
-}
-canvas.addEventListener("pointerup", endDrag);
-canvas.addEventListener("pointercancel", endDrag);
 
 document.getElementById("hud-reserve").addEventListener("click", () => {
   if (game && game.deployReserve()) {
