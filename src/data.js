@@ -225,26 +225,26 @@ export const WAVES = Array.from({ length: WAVE_COUNT }, (_, i) => {
   const wave = i + 1;
   const isMini = wave === 4 || wave === 8;
   const isFinal = wave === 12;
-  const count = 7 + Math.floor(wave * 1.6);
+  const count = 5 + Math.floor(wave * 1.15);
   return {
     wave,
     count,
     interval: Math.max(0.24, 0.62 - wave * 0.025),
     miniBoss: isMini,
     boss: isFinal,
-    eliteEvery: wave >= 3 ? (wave >= 8 ? 5 : 7) : 999,
-    hpScale: 1 + (wave - 1) * 0.17,
-    atkScale: 1 + (wave - 1) * 0.07,
+    eliteEvery: wave >= 3 ? (wave >= 8 ? 6 : 8) : 999,
+    hpScale: 1 + (wave - 1) * 0.13,
+    atkScale: 1 + (wave - 1) * 0.055,
   };
 });
 
 export const ENEMY_TYPES = {
-  grunt: { hp: 34, atk: 9, speed: 108, interval: 1.2, range: 46, r: 17, color: "#e06c75" },
-  runner: { hp: 24, atk: 7, speed: 168, interval: 1.05, range: 42, r: 14, color: "#d19a66" },
-  tank: { hp: 82, atk: 14, speed: 70, interval: 1.6, range: 50, r: 23, color: "#a06cd5" },
-  elite: { hp: 150, atk: 17, speed: 88, interval: 1.35, range: 54, r: 26, color: "#ffd166" },
-  miniboss: { hp: 720, atk: 25, speed: 56, interval: 1.7, range: 62, r: 38, color: "#ff9f43" },
-  boss: { hp: 1500, atk: 36, speed: 46, interval: 1.6, range: 72, r: 50, color: "#ff4d6d" },
+  grunt: { hp: 30, atk: 8, speed: 108, interval: 1.2, range: 46, r: 17, color: "#e06c75" },
+  runner: { hp: 21, atk: 6.5, speed: 168, interval: 1.05, range: 42, r: 14, color: "#d19a66" },
+  tank: { hp: 70, atk: 12.5, speed: 70, interval: 1.6, range: 50, r: 23, color: "#a06cd5" },
+  elite: { hp: 120, atk: 15, speed: 88, interval: 1.35, range: 54, r: 26, color: "#ffd166" },
+  miniboss: { hp: 520, atk: 22, speed: 56, interval: 1.7, range: 62, r: 38, color: "#ff9f43" },
+  boss: { hp: 1100, atk: 30, speed: 46, interval: 1.6, range: 72, r: 50, color: "#ff4d6d" },
 };
 
 export const XP_CURVE = (level) => 3 + level;

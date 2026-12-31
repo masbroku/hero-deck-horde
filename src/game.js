@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230j";
+} from "./data.js?v=20261230k";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -461,7 +461,7 @@ export class Game {
       this.addFx({ type: "text", x: e.x, y: e.y - 30, text: "SPLICE CORE!", life: 1.4, color: "#ffd166" });
     } else if (e.kind === "elite") {
       this.dropCrystal(e.x, e.y, "xp", 3);
-    } else if (this.rng() < 0.35) {
+    } else if (this.rng() < 0.5) {
       this.dropCrystal(e.x, e.y, "xp", 1);
     }
   }
