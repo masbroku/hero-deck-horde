@@ -1,6 +1,6 @@
-import { Game } from "./game.js?v=20261230h";
-import { render } from "./render.js?v=20261230h";
-import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230h";
+import { Game } from "./game.js?v=20261230j";
+import { render } from "./render.js?v=20261230j";
+import { HERO_DEFS, SKILL_DEFS, RECIPES, WAVE_COUNT, SHARD_UNLOCK, SHARD_LEVEL_COST } from "./data.js?v=20261230j";
 
 const SAVE_KEY = "hdhr.save.v1";
 const DEFAULT_SAVE = {
@@ -53,7 +53,6 @@ const hudLevel = document.getElementById("hud-level");
 const hudXpFill = document.getElementById("hud-xp-fill");
 const hudXpText = document.getElementById("hud-xp-text");
 const hudCatalyst = document.getElementById("hud-catalyst");
-const hudReserve = document.getElementById("hud-reserve");
 const toast = document.getElementById("toast");
 
 let game = null;
@@ -105,7 +104,7 @@ function showLobby() {
   normalizeActive();
   const unlocked = unlockedHeroIds();
   const active = save.active;
-  const reserves = reservesFor(active);
+  const bench = reservesFor(active);
 
   const shards = save.shards.ogre || 0;
   const ogreUnlocked = save.unlocked.includes("ogre");
@@ -118,7 +117,7 @@ function showLobby() {
     .map((h) => {
       const isUnlocked = save.unlocked.includes(h.id);
       const isActive = active.includes(h.id);
-      const isReserve = reserves.includes(h.id);
+      const isReserve = bench.includes(h.id);
       const row = heroRow(h.id);
       if (!isUnlocked) {
         return `<div class="hero-card locked">
@@ -132,7 +131,7 @@ function showLobby() {
         <div class="hero-dot" style="background:${h.color}"></div>
         <div class="hero-name">${h.name}</div>
         <div class="hero-role">${h.title} · ${h.role}</div>
-        <div class="hero-tag">${isActive ? "ACTIVE" : isReserve ? "RESERVE" : "BENCH"}</div>
+        <div class="hero-tag">${isActive ? "ACTIVE" : "BENCH"}</div>
         ${isActive ? `<button class="row-toggle ${row}" data-row-hero="${h.id}">${row === "front" ? "FRONT ROW" : "BACK ROW"}</button>` : ""}
       </div>`;
     })
@@ -146,11 +145,10 @@ function showLobby() {
       <div class="roster">${heroCards}</div>
       <div class="lobby-row">
         <span class="label">Active: ${active.length}/3</span>
-        <span class="label">Reserves: ${reserves.length ? reserves.map((id) => HERO_DEFS[id].name).join(", ") : "—"}</span>
+        <span class="label">Bench: ${bench.length ? bench.map((id) => HERO_DEFS[id].name).join(", ") : "—"}</span>
       </div>
       <div class="toggles">
         <label><input type="checkbox" id="set-auto-collect" ${save.settings.autoCollect ? "checked" : ""}/> Auto-collect crystals</label>
-        <label><input type="checkbox" id="set-auto-swap" ${save.settings.autoSwap ? "checked" : ""}/> Auto-swap reserves</label>
       </div>
       <div class="boss-progress">Mutagen Shards: <b>${shards}</b> / ${SHARD_UNLOCK} ${ogreUnlocked ? `· Gorgor Lv${ogreLevel}` : ""}</div>
       <button id="start-run" class="btn primary">Start Run</button>
@@ -194,10 +192,6 @@ function showLobby() {
     save.settings.autoCollect = e.target.checked;
     persist();
   });
-  document.getElementById("set-auto-swap").addEventListener("change", (e) => {
-    save.settings.autoSwap = e.target.checked;
-    persist();
-  });
   document.getElementById("start-run").addEventListener("click", startRun);
   document.getElementById("reset-save").addEventListener("click", () => {
     if (confirm("Reset shards, unlocks, and settings?")) {
@@ -211,11 +205,9 @@ function showLobby() {
 function startRun() {
   normalizeActive();
   const active = save.active.map((id) => ({ id, row: heroRow(id) }));
-  const reserves = reservesFor(save.active);
   game = new Game({
     save,
     active,
-    reserves,
     seed: (Date.now() & 0xffffffff) >>> 0,
     onEvent: () => {},
   });
@@ -329,47 +321,19 @@ function updateHud() {
   hudXpText.textContent = `${Math.floor(game.xp)}/${game.xpNeeded} XP`;
   hudCatalyst.textContent = `Splice Cores: ${game.catalysts}`;
 
-  const reserve = game.getReserve();
-  const canDeploy = reserve && !game.settings.autoSwap && game.heroes.some((h) => h.slot >= 0 && !h.alive && !h.active);
-  if (canDeploy && game.state === "playing") {
-    hudReserve.classList.remove("hidden");
-    hudReserve.textContent = `Deploy ${reserve.name}`;
-  } else {
-    hudReserve.classList.add("hidden");
-  }
 }
 
 function syncOverlay() {
   if (!game) return;
   if (game.state === "draft" && overlayKey !== "draft") {
     showDraft();
-  } else if (game.state === "deploy" && overlayKey !== "deploy") {
-    overlayKey = "deploy";
-    overlay.innerHTML = `
-      <div class="panel deploy-panel">
-        <div class="eyebrow">Reserves</div>
-        <h1>Deploy a Reserve</h1>
-        <p class="sub">All active heroes are down. Tap to deploy the last reserve.</p>
-        <button id="deploy-now" class="btn primary">Deploy Reserve</button>
-        <div class="hint" id="deploy-countdown">Auto-deploy in 3.0s</div>
-      </div>`;
-    overlay.classList.remove("hidden");
-    document.getElementById("deploy-now").addEventListener("click", () => {
-      game.deployReserve();
-      overlay.classList.add("hidden");
-      overlayKey = "game";
-    });
   } else if ((game.state === "victory" || game.state === "defeat") && overlayKey !== game.state) {
     showResult();
   } else if (game.state === "playing") {
-    if (overlayKey === "deploy" || overlayKey === "draft") {
+    if (overlayKey === "draft") {
       overlay.classList.add("hidden");
       overlayKey = "game";
     }
-  }
-  if (game.state === "deploy") {
-    const cd = document.getElementById("deploy-countdown");
-    if (cd) cd.textContent = `Auto-deploy in ${Math.max(0, game.deployCountdown).toFixed(1)}s`;
   }
 }
 
@@ -387,16 +351,6 @@ function frame(now) {
     while (acc >= STEP && guard++ < 8) {
       if (game.state === "playing") {
         game.update(STEP);
-        // auto-swap pending reserve
-        if (game.pendingReserve) {
-          game.deployTimer -= STEP;
-          if (game.deployTimer <= 0) game.deployReserve();
-        }
-      } else if (game.state === "deploy") {
-        game.deployCountdown -= STEP;
-        if (game.deployCountdown <= 0) {
-          game.deployReserve();
-        }
       }
       acc -= STEP;
     }
@@ -418,13 +372,6 @@ canvas.addEventListener("pointerdown", (ev) => {
   if (!game || game.state !== "playing") return;
   const { x, y } = pointerToWorld(ev);
   game.tap(x, y);
-});
-
-document.getElementById("hud-reserve").addEventListener("click", () => {
-  if (game && game.deployReserve()) {
-    overlay.classList.add("hidden");
-    overlayKey = "game";
-  }
 });
 
 // expose for tests / dev

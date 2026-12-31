@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230h";
+} from "./data.js?v=20261230j";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -34,7 +34,7 @@ export function mulberry32(seed) {
 }
 
 export class Game {
-  constructor({ save, active = [], reserves = [], seed = Date.now(), onEvent = () => {} }) {
+  constructor({ save, active = [], seed = Date.now(), onEvent = () => {} }) {
     this.save = save;
     this.settings = save.settings || { autoCollect: false, autoSwap: true };
     this.rng = mulberry32(seed);
@@ -58,27 +58,32 @@ export class Game {
     this.spawned = 0;
     this.spawnTimer = 0;
     this.specialSpawned = false;
-    this.deployTimer = 0;
-    this.pendingReserve = null;
-    this.deployPromptActive = false;
-    this.deployCountdown = 0;
     this.heroes = [];
     this.draggingHero = null;
     this.threat = { alert: false, lead: null, leadDist: Infinity };
 
     const activeList = (active || []).slice(0, 3);
-    activeList.forEach((entry, i) => {
+    const byRow = { front: [], back: [] };
+    for (const entry of activeList) {
       const def = HERO_DEFS[entry.id];
-      if (!def) return;
+      if (!def) continue;
       const row = entry.row === "front" ? "front" : "back";
-      const pos = anchorFor(i, row);
-      this.heroes.push(this.makeHero(def, i, pos, true, row));
-    });
-    const activeIds = activeList.map((e) => e.id);
-    for (const rid of (reserves || []).slice(0, 2)) {
-      if (!HERO_DEFS[rid] || activeIds.includes(rid)) continue;
-      this.heroes.push(this.makeHero(HERO_DEFS[rid], -1, null, false, HERO_DEFS[rid].front ? "front" : "back"));
+      byRow[row].push(def);
     }
+    const positioned = [];
+    for (const row of ["front", "back"]) {
+      const list = byRow[row];
+      const n = list.length;
+      list.forEach((def, idx) => {
+        const x = 450 + (idx - (n - 1) / 2) * 240;
+        const y = row === "front" ? 1100 : 1320;
+        positioned.push({ def, row, x, y });
+      });
+    }
+    positioned.forEach((it, i) => {
+      const h = this.makeHero(it.def, i, { x: it.x, y: it.y }, true, it.row);
+      this.heroes.push(h);
+    });
   }
 
   makeHero(def, slot, pos, active, row = def.front ? "front" : "back") {
@@ -95,6 +100,8 @@ export class Game {
       y: pos ? pos.y : 1200,
       homeX: pos ? pos.x : 450,
       homeY: pos ? pos.y : 1200,
+      anchorX: pos ? pos.x : 450,
+      anchorY: pos ? pos.y : 1200,
       hp: Math.round(def.hp * mult),
       maxHp: Math.round(def.hp * mult),
       atk: Math.round(def.atk * mult),
@@ -117,10 +124,6 @@ export class Game {
 
   getAliveActive() {
     return this.heroes.filter((h) => h.active && h.alive);
-  }
-
-  getReserve() {
-    return this.heroes.find((h) => !h.active && h.alive) || null;
   }
 
   aliveEnemies() {
@@ -477,44 +480,7 @@ export class Game {
       h.alive = false;
       h.active = false; // dead out of run
       this.addFx({ type: "burst", x: h.x, y: h.y, color: h.def.color, life: 0.5, r: 70 });
-      this.onHeroDeath(h);
     }
-  }
-
-  onHeroDeath(h) {
-    const reserve = this.getReserve();
-    if (!reserve) return;
-    if (this.settings.autoSwap) {
-      this.pendingReserve = reserve;
-      this.deployTimer = 0.7;
-    } else {
-      if (this.getAliveActive().length === 0) {
-        this.state = "deploy";
-        this.deployCountdown = 3;
-      }
-    }
-  }
-
-  deployReserve() {
-    const reserve = this.getReserve();
-    if (!reserve) return false;
-    // find an empty active slot position from active dead heroes
-    const dead = this.heroes.find((h) => h.def && h.slot >= 0 && !h.active && !h.alive);
-    if (!dead) return false;
-    reserve.active = true;
-    reserve.slot = dead.slot;
-    reserve.row = dead.row;
-    reserve.side = dead.row;
-    const pos = anchorFor(dead.slot, dead.row);
-    reserve.x = pos.x;
-    reserve.y = pos.y;
-    reserve.homeX = pos.x;
-    reserve.homeY = pos.y;
-    this.pendingReserve = null;
-    this.deployPromptActive = false;
-    if (this.state === "deploy") this.state = "playing";
-    this.addFx({ type: "burst", x: reserve.x, y: reserve.y, color: reserve.def.color, life: 0.5, r: 80 });
-    return true;
   }
 
   // ---------- Crystals ----------
@@ -793,9 +759,9 @@ export class Game {
 
   clampHeroPos(h, wx, wy) {
     const band = this.getBand(this.heroRow(h));
-    const anchor = anchorFor(h.slot, this.heroRow(h));
+    const anchorX = h.anchorX ?? 450;
     let x = Math.max(110, Math.min(WORLD.w - 110, wx));
-    x = Math.max(anchor.x - 220, Math.min(anchor.x + 220, x));
+    x = Math.max(anchorX - 220, Math.min(anchorX + 220, x));
     const y = Math.max(band.minY, Math.min(band.maxY, wy));
     return { x, y };
   }
@@ -998,7 +964,6 @@ export class Game {
   }
 
   getDeployPrompt() {
-    if (this.state === "deploy") return true;
-    return !this.settings.autoSwap && this.getReserve() && this.getAliveActive().length < 3 && this.heroes.some((h) => !h.active && !h.alive && h.slot >= 0);
+    return false;
   }
 }
