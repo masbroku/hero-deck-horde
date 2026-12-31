@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230d";
+} from "./data.js?v=20261230e";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -410,9 +410,11 @@ export class Game {
         if (!e.alive) continue;
       }
       if (!heroes.length) continue;
+      const frontHeroes = heroes.filter((h) => this.heroRow(h) === "front");
+      const candidates = frontHeroes.length ? frontHeroes : heroes;
       let target = null;
       let bd = Infinity;
-      for (const h of heroes) {
+      for (const h of candidates) {
         const d = dist(e.x, e.y, h.x, h.y);
         if (d < bd) {
           bd = d;
@@ -667,18 +669,22 @@ export class Game {
       });
     }
     const pool = [];
-    for (const h of this.heroes) {
-      if (h.evolved || !h.alive) continue;
+    const eligibleHeroes = this.heroes.filter((h) => !h.evolved && h.alive);
+    const investment = (h) =>
+      Object.values(h.skills).reduce((sum, sk) => sum + (sk.level || 0), 0);
+    const maxInv = Math.max(0, ...eligibleHeroes.map(investment));
+    for (const h of eligibleHeroes) {
+      const heroWeight = 1 + (maxInv - investment(h)) * 0.4;
       for (const sid of h.def.skills) {
         const def = SKILL_DEFS[sid];
         if (!def) continue;
         const level = h.skills[sid]?.level || 0;
         if (level >= def.maxLevel) continue; // maxed skills never enter the raffle
-        let weight = 1;
+        let weight = heroWeight;
         const recipe = RECIPES.find((r) => r.hero === h.id && r.pair.includes(sid));
         if (recipe) {
           const partner = recipe.pair.find((p) => p !== sid);
-          if ((h.skills[partner]?.level || 0) === 2) weight = 4;
+          if ((h.skills[partner]?.level || 0) === 2) weight *= 4;
         }
         pool.push({ type: "skill", heroId: h.id, skillId: sid, level, weight });
       }
