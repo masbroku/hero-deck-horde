@@ -1,4 +1,4 @@
-import { WORLD } from "./data.js?v=20261230b";
+import { WORLD } from "./data.js?v=20261230c";
 
 export function render(ctx, game, realTime) {
   ctx.clearRect(0, 0, WORLD.w, WORLD.h);

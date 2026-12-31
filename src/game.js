@@ -7,7 +7,7 @@ import {
   WAVE_COUNT,
   ENEMY_TYPES,
   XP_CURVE,
-} from "./data.js?v=20261230b";
+} from "./data.js?v=20261230c";
 
 export const MOVE_BANDS = {
   front: { minY: 900, maxY: 1160 },
@@ -895,12 +895,13 @@ export class Game {
         ty = h.y + (dy / len) * speed * dt;
       }
     } else {
-      // ranged: get in range; back off if an enemy is too close, never leave the row band
-      const tooClose = Math.max(170, minGap + 20);
+      // Ranged: stop at max attack range; only back off when an enemy is much too close.
+      const tooClose = Math.max(minGap + 20, h.range * 0.6);
       if (bd < tooClose) {
         tx = h.x - (dx / len) * speed * dt;
         ty = h.y - (dy / len) * speed * dt;
-      } else if (bd > h.range * 0.92) {
+      } else if (bd > h.range) {
+        // move just enough to bring the enemy inside attack range
         tx = h.x + (dx / len) * speed * dt;
         ty = h.y + (dy / len) * speed * dt;
       } else if (Math.abs(dx) > 26) {
